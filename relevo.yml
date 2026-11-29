@@ -31,6 +31,10 @@ limits:
   review_sla_hours: 8              # reminder, then escalation after the same time again
   run_max_turns: 100               # per unattended run
   run_max_cost: 5                  # REQUIRED: US dollars per unattended run; choose your own
+  run_max_tokens: 2000000          # tokens per unattended run for Antigravity
+
+agent:
+  build: antigravity
 
 qa:
   retries: 1                       # developer attempts after QA rejects
