@@ -37,6 +37,19 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('Reset button shows the label Restart', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('reset-button')),
+        matching: find.text('Restart'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Reset'), findsNothing);
+  });
+
   testWidgets('Reset sets a non-zero counter to 0', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tapAdd(tester, 5);
@@ -51,7 +64,7 @@ void main() {
 
   testWidgets('Reset keeps a zero counter at 0', (tester) async {
     await tester.pumpWidget(const MyApp());
-    expect(find.text('Reset'), findsOneWidget);
+    expect(find.text('Restart'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reset-button')));
     await tester.pump();
