@@ -51,12 +51,35 @@ void main() {
 
   testWidgets('Reset keeps a zero counter at 0', (tester) async {
     await tester.pumpWidget(const MyApp());
-    expect(find.text('Reset'), findsOneWidget);
+    expect(find.text('Clear'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reset-button')));
     await tester.pump();
 
     expect(find.text('0'), findsOneWidget);
+  });
+
+  testWidgets('Clear button shows Clear and sets the counter to 0', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('reset-button')),
+        matching: find.text('Clear'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Reset'), findsNothing);
+
+    await tapAdd(tester, 3);
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('reset-button')));
+    await tester.pump();
+
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('3'), findsNothing);
   });
 
   testWidgets('Reset sets a counter over 1000 to 0', (tester) async {
