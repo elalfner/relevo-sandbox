@@ -255,7 +255,7 @@ class _MyHomePageState extends State<MyHomePage> {
               TextButton(
                 key: const Key('reset-button'),
                 onPressed: _resetCounter,
-                child: const Text('Clear'),
+                child: const Text('Clear counter'),
               ),
               Wrap(
                 alignment: WrapAlignment.center,
