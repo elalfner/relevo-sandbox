@@ -3,16 +3,16 @@
 # Never put API keys or tokens here; they belong in the repository secret store.
 
 branches:
-  base: dev            # integration branch: feature pull requests target it
+  base: experiment/review311            # integration branch: feature pull requests target it
   release: main        # promoted from base in a separate pull request
 
 tracker: github        # github (more later)
 git_provider: github   # github (more later)
 platforms:
   app:
-    stack: flutter
+    stack: node
     path: .
-    targets: [android]
+    targets: []
 
 links: [elalfner/relevo]   # repositories an issue may depend on (Depends-on: owner/repo#N)
 
@@ -29,7 +29,7 @@ limits:
   built_unreviewed_per_person: 1   # built issues one person may have waiting
   concurrent_agents: 3             # unattended runs at the same time
   review_sla_hours: 8              # reminder, then escalation after the same time again
-  run_max_turns: 100               # per unattended run
+  run_max_turns: 8               # per unattended run
   run_max_cost: 5                  # REQUIRED: US dollars per unattended run; choose your own
 
 qa:
