@@ -1,4 +1,4 @@
-# relevo-template: 0.27.1
+# relevo-template: 0.15.0
 # Relevo: ships an issue when a person applies the `relevo:ship` label to it.
 # Copy to .github/workflows/relevo-ship.yml. If you renamed the ship label in relevo.yml, change it below too.
 #
@@ -8,20 +8,14 @@
 # and removes its labels. When anything stops it, it comments why on the issue and removes the label. Nothing from the
 # pull request's branch is run: the scripts come from the published package and relevo.yml from the base branch.
 #
-# Checks: the workflow runs of a push made with the workflow token are held until a person approves them, so the
-# archive commit gets no checks of its own. The checks of the approved head count for it when only openspec/ changed,
-# also after the run merged the base branch. When they do not count and runs are waiting, the run stops and asks to
-# approve them; it never approves them itself. If the base branch REQUIRES status checks, GitHub refuses that merge:
-# create a GitHub App for this repository (contents, pull requests and issues: read and write), store its id as the
-# secret RELEVO_SHIP_APP_ID and its private key as RELEVO_SHIP_APP_KEY. The run then pushes, merges and closes with the
-# App's token, so your CI runs on the archive commit, and waits for it. The App is also worth it when you rely on
-# workflows that run on pushes to the base branch. Never add it to a bypass list.
+# Checks: a push with the workflow token starts no workflows, so the archive commit gets no checks of its own. The
+# checks of the approved head count for it, because it changes only openspec/. If the base branch REQUIRES status
+# checks, GitHub refuses that merge: create a GitHub App for this repository (contents, pull requests and issues:
+# read and write), store its id as the secret RELEVO_SHIP_APP_ID and its private key as RELEVO_SHIP_APP_KEY. The run
+# then pushes, merges and closes with the App's token, so your CI runs on the archive commit, and waits for it. The App
+# is also worth it when you rely on workflows that run on pushes to the base branch. Never add it to a bypass list.
 # When GitHub has not computed whether the pull request can be merged (it says so right after a push), the run waits and
-# looks again for about 90 seconds, keeping the label; if it never settles, the run stops and removes the label. When the
-# only thing in the way is checks of the approved head that are still running, it also keeps the label and waits for them
-# before archiving; all the waiting of a run shares one limit of 30 minutes, inside the time limit of the job. If GitHub
-# refuses the merge because the base branch moved a moment ago, the run reads the pull request again and tries once more.
-# A stop that only needs time says that applying the label again retries. The
+# looks again for about 90 seconds, keeping the label; if it never settles, the run stops and removes the label. The
 # comment after a merge names the commit whose checks it relied on and says what the checks of the merged commit were.
 #
 # The repository variable RELEVO_CLOUD_SHIP set to `off` pauses it: the label then does nothing.
@@ -36,9 +30,9 @@ name: relevo-ship
 # The version of @elalfner/relevo whose scripts this workflow runs. The plugin's templates carry the version they
 # were released with, and `/relevo:init` reports this file as different when it is older; change it by hand to update.
 env:
-  RELEVO_VERSION: '0.27.1'
+  RELEVO_VERSION: '0.16.0'
   # The version of OpenSpec that the job installs for itself.
-  OPENSPEC_VERSION: '2.2.0'
+  OPENSPEC_VERSION: '1.14.3'
 
 on:
   issues:
@@ -92,16 +86,16 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      # TEMPORARY trial of relevo#395: the scripts of that branch, not the published package.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: elalfner/relevo
-          ref: 5b7d1ce3a65953860c94a81e13061fe2f128d9b5
-          path: relevo-src
-          persist-credentials: false
-
       - name: Install the Relevo scripts
-        run: mv "$GITHUB_WORKSPACE/relevo-src" "$RUNNER_TEMP/relevo"
+        # The published package at the version pinned above, unpacked outside the checkout so that the archive sees
+        # a clean working tree. A package without a script this job runs stops the run here, before anything changes.
+        run: |
+          mkdir -p "$RUNNER_TEMP/relevo"
+          npm pack "@elalfner/relevo@$RELEVO_VERSION" --silent --pack-destination "$RUNNER_TEMP" > /dev/null
+          tar -xzf "$RUNNER_TEMP"/elalfner-relevo-*.tgz --strip-components=1 -C "$RUNNER_TEMP/relevo"
+          for f in scripts/ship-unattended.mjs scripts/scan-diff.mjs scripts/check-archive.mjs scripts/stage.mjs scripts/fix-tasks.mjs scripts/conflict-scope.mjs scripts/render-message.mjs; do
+            [ -f "$RUNNER_TEMP/relevo/$f" ] || { echo "::error::The Relevo package $RELEVO_VERSION lacks $f"; exit 1; }
+          done
 
       - name: Install OpenSpec
         # Under the temporary folder of the job, at the pinned version: nothing global is left on a runner that persists.
@@ -148,9 +142,5 @@ jobs:
           if [ -f "$RUNNER_TEMP/relevo/scripts/render-message.mjs" ]; then
             body=$(jq -n --arg issue "$ISSUE" --arg run "$RUN_URL" --arg actor "$ACTOR" '{issue: $issue, run: $run, actor: $actor}' | node "$RUNNER_TEMP/relevo/scripts/render-message.mjs" ship_failed --config work/relevo.yml) || body=""
           fi
-          if [ -z "$body" ]; then
-            lang=$(sed -n 's/^language:[[:space:]]*\([a-z][a-z]*\).*/\1/p' work/relevo.yml 2>/dev/null | head -n 1)
-            body="@$ACTOR #$ISSUE was not shipped: the run ended without an outcome. Read the log to see why: $RUN_URL . When the cause is fixed, apply relevo:ship again."
-            [ "$lang" = "es" ] && body="@$ACTOR #$ISSUE no se fusionó: la ejecución terminó sin resultado. Lee el log para ver por qué: $RUN_URL . Cuando la causa esté resuelta, vuelve a poner relevo:ship."
-          fi
+          [ -n "$body" ] || body="@$ACTOR #$ISSUE was not shipped: the run ended without an outcome. Read the log to see why: $RUN_URL"
           gh issue comment "$ISSUE" --body "$body"
