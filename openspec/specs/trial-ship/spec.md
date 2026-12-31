@@ -11,3 +11,10 @@ The base branch SHALL hold its own marker.
 #### Scenario: Base marker present
 - **WHEN** the trial runs
 - **THEN** the base marker is present
+
+### Requirement: Trial marker
+The repository SHALL hold a marker of this trial.
+
+#### Scenario: Marker present
+- **WHEN** the trial runs
+- **THEN** the marker is present
